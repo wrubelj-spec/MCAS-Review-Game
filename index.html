@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WPS 8th Grade Science MCAS Adventure</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(to bottom, #020617, #1e293b);
+        color: white;
+        text-align: center;
+    }
+
+    h1 {
+        color: #38bdf8;
+        margin-top: 20px;
+    }
+
+    .container {
+        width: 85%;
+        max-width: 900px;
+        margin: auto;
+        padding: 20px;
+        background: rgba(255,255,255,0.08);
+        border-radius: 15px;
+        margin-top: 20px;
+        box-shadow: 0 0 20px black;
+    }
+
+    #question {
+        font-size: 1.4rem;
+        margin: 20px 0;
+    }
+
+    .answer-btn {
+        display: block;
+        width: 80%;
+        margin: 10px auto;
+        padding: 14px;
+        border: none;
+        border-radius: 10px;
+        font-size: 1rem;
+        cursor: pointer;
+        background: #2563eb;
+        color: white;
+        transition: 0.3s;
+    }
+
+    .answer-btn:hover {
+        background: #1d4ed8;
+    }
+
+    #timer {
+        font-size: 1.5rem;
+        color: #facc15;
+        margin-top: 10px;
+    }
+
+    #feedback {
+        font-size: 1.2rem;
+        margin-top: 15px;
+    }
+
+    #bossBattle {
+        color: #ef4444;
+        font-size: 1.5rem;
+        margin-bottom: 10px;
+    }
+
+    #level {
+        color: #4ade80;
+        font-size: 1.2rem;
+    }
+
+    #powerup {
+        color: #f472b6;
+        margin: 10px;
+    }
+
+    #leaderboard {
+        margin-top: 30px;
+        text-align: left;
+        background: rgba(255,255,255,0.05);
+        padding: 15px;
+        border-radius: 10px;
+    }
+
+    #gameOver {
+        display: none;
+    }
+
+    button {
+        cursor: pointer;
+    }
+
+</style>
+</head>
+
+<body>
+
+<h1>🔬 WPS 8th Grade Science MCAS Adventure</h1>
+
+<div class="container">
+
+    <div id="level">Level 1</div>
+
+    <div id="bossBattle"></div>
+
+    <div id="score">Score: 0</div>
+
+    <div id="timer">Time Left: 20</div>
+
+    <div id="powerup"></div>
+
+    <div id="standard"></div>
+
+    <div id="question"></div>
+
+    <div id="answers"></div>
+
+    <div id="feedback"></div>
+
+    <div id="gameOver">
+        <h2>🎉 Adventure Complete!</h2>
+        <p id="finalScore"></p>
+
+        <input type="text" id="playerName" placeholder="Enter Name">
+
+        <button onclick="saveScore()">Save Score</button>
+
+        <button onclick="restartGame()">Play Again</button>
+    </div>
+
+    <div id="leaderboard">
+        <h3>🏆 Leaderboard</h3>
+        <ol id="leaderboardList"></ol>
+    </div>
+
+</div>
+
+<script>
+
+//////////////////////////////
+// SOUND EFFECTS
+//////////////////////////////
+
+const correctSound = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg");
+const wrongSound = new Audio("https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg");
+const bossSound = new Audio("https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg");
+
+//////////////////////////////
+// QUESTIONS
+//////////////////////////////
+
+const questions = [
+
+{
+question: "What is the primary source of energy for Earth's weather systems?",
+answers: ["Moon", "Sun", "Gravity", "Wind"],
+correct: 1,
+standard: "WPS Standard: Earth & Space Science"
+},
+
+{
+question: "Which organelle produces energy in cells?",
+answers: ["Nucleus", "Mitochondria", "Ribosome", "Membrane"],
+correct: 1,
+standard: "WPS Standard: Cell Biology"
+},
+
+{
+question: "What type of rock forms from cooled lava?",
+answers: ["Sedimentary", "Igneous", "Metamorphic", "Fossil"],
+correct: 1,
+standard: "WPS Standard: Geology"
+},
+
+{
+question: "Which force keeps planets in orbit?",
+answers: ["Magnetism", "Electricity", "Gravity", "Friction"],
+correct: 2,
+standard: "WPS Standard: Physics"
+},
+
+{
+question: "What process do plants use to make food?",
+answers: ["Respiration", "Photosynthesis", "Digestion", "Evaporation"],
+correct: 1,
+standard: "WPS Standard: Life Science"
+},
+
+{
+question: "What is H2O?",
+answers: ["Hydrogen", "Salt", "Water", "Oxygen"],
+correct: 2,
+standard: "WPS Standard: Chemistry"
+},
+
+{
+question: "What planet is known as the Red Planet?",
+answers: ["Earth", "Mars", "Venus", "Mercury"],
+correct: 1,
+standard: "WPS Standard: Astronomy"
+},
+
+{
+question: "What is the boiling point of water?",
+answers: ["50°C", "100°C", "0°C", "200°C"],
+correct: 1,
+standard: "WPS Standard: Chemistry"
+}
+
+];
+
+//////////////////////////////
+// RANDOMIZE QUESTIONS
+//////////////////////////////
+
+questions.sort(() => Math.random() - 0.5);
+
+//////////////////////////////
+// GAME VARIABLES
+//////////////////////////////
+
+let currentQuestion = 0;
+let score = 0;
+let timer;
+let timeLeft = 20;
+let level = 1;
+let doublePoints = false;
+
+//////////////////////////////
+// HTML ELEMENTS
+//////////////////////////////
+
+const questionEl = document.getElementById("question");
+const answersEl = document.getElementById("answers");
+const feedbackEl = document.getElementById("feedback");
+const scoreEl = document.getElementById("score");
+const timerEl = document.getElementById("timer");
+const levelEl = document.getElementById("level");
+const bossBattleEl = document.getElementById("bossBattle");
+const powerupEl = document.getElementById("powerup");
+const standardEl = document.getElementById("standard");
+
+//////////////////////////////
+// LOAD QUESTION
+//////////////////////////////
+
+function loadQuestion() {
+
+    clearInterval(timer);
+
+    if(currentQuestion >= questions.length) {
+        endGame();
+        return;
+    }
+
+    timeLeft = 20;
+    startTimer();
+
+    const q = questions[currentQuestion];
+
+    questionEl.textContent = q.question;
+
+    standardEl.textContent = q.standard;
+
+    answersEl.innerHTML = "";
+
+    feedbackEl.textContent = "";
+
+    if(currentQuestion === 4) {
+        bossBattleEl.textContent = "🔥 BOSS BATTLE 🔥";
+        bossSound.play();
+    } else {
+        bossBattleEl.textContent = "";
+    }
+
+    q.answers.forEach((answer, index) => {
+
+        const btn = document.createElement("button");
+
+        btn.classList.add("answer-btn");
+
+        btn.textContent = answer;
+
+        btn.onclick = () => checkAnswer(index);
+
+        answersEl.appendChild(btn);
+
+    });
+
+    levelEl.textContent = "Level " + level;
+
+}
+
+//////////////////////////////
+// TIMER
+//////////////////////////////
+
+function startTimer() {
+
+    timerEl.textContent = "Time Left: " + timeLeft;
+
+    timer = setInterval(() => {
+
+        timeLeft--;
+
+        timerEl.textContent = "Time Left: " + timeLeft;
+
+        if(timeLeft <= 0) {
+
+            clearInterval(timer);
+
+            feedbackEl.textContent = "⏰ Time's Up!";
+
+            wrongSound.play();
+
+            setTimeout(() => {
+
+                currentQuestion++;
+
+                loadQuestion();
+
+            }, 1500);
+
+        }
+
+    }, 1000);
+
+}
+
+//////////////////////////////
+// CHECK ANSWER
+//////////////////////////////
+
+function checkAnswer(selected) {
+
+    clearInterval(timer);
+
+    const q = questions[currentQuestion];
+
+    if(selected === q.correct) {
+
+        correctSound.play();
+
+        let points = doublePoints ? 2 : 1;
+
+        score += points;
+
+        feedbackEl.textContent = "✅ Correct! +" + points + " points";
+
+    } else {
+
+        wrongSound.play();
+
+        feedbackEl.textContent =
+            "❌ Incorrect!";
+
+    }
+
+    if(score >= 3 && level === 1) {
+        level = 2;
+        activatePowerup();
+    }
+
+    if(score >= 6 && level === 2) {
+        level = 3;
+    }
+
+    scoreEl.textContent = "Score: " + score;
+
+    setTimeout(() => {
+
+        currentQuestion++;
+
+        loadQuestion();
+
+    }, 1500);
+
+}
+
+//////////////////////////////
+// POWER UPS
+//////////////////////////////
+
+function activatePowerup() {
+
+    doublePoints = true;
+
+    powerupEl.textContent =
+        "⚡ POWER-UP ACTIVATED: Double Points!";
+
+    setTimeout(() => {
+
+        doublePoints = false;
+
+        powerupEl.textContent = "";
+
+    }, 10000);
+
+}
+
+//////////////////////////////
+// END GAME
+//////////////////////////////
+
+function endGame() {
+
+    document.getElementById("gameOver").style.display = "block";
+
+    questionEl.style.display = "none";
+
+    answersEl.style.display = "none";
+
+    timerEl.style.display = "none";
+
+    standardEl.style.display = "none";
+
+    finalScore.textContent =
+        "Final Score: " + score;
+
+}
+
+//////////////////////////////
+// LEADERBOARD
+//////////////////////////////
+
+function saveScore() {
+
+    const name =
+        document.getElementById("playerName").value || "Player";
+
+    let leaderboard =
+        JSON.parse(localStorage.getItem("scienceLeaderboard")) || [];
+
+    leaderboard.push({name, score});
+
+    leaderboard.sort((a,b) => b.score - a.score);
+
+    leaderboard = leaderboard.slice(0,5);
+
+    localStorage.setItem(
+        "scienceLeaderboard",
+        JSON.stringify(leaderboard)
+    );
+
+    displayLeaderboard();
+
+}
+
+function displayLeaderboard() {
+
+    const leaderboard =
+        JSON.parse(localStorage.getItem("scienceLeaderboard")) || [];
+
+    const list =
+        document.getElementById("leaderboardList");
+
+    list.innerHTML = "";
+
+    leaderboard.forEach(player => {
+
+        const li = document.createElement("li");
+
+        li.textContent =
+            player.name + " - " + player.score;
+
+        list.appendChild(li);
+
+    });
+
+}
+
+//////////////////////////////
+// RESTART
+//////////////////////////////
+
+function restartGame() {
+
+    currentQuestion = 0;
+    score = 0;
+    level = 1;
+
+    questions.sort(() => Math.random() - 0.5);
+
+    document.getElementById("gameOver").style.display = "none";
+
+    questionEl.style.display = "block";
+
+    answersEl.style.display = "block";
+
+    timerEl.style.display = "block";
+
+    standardEl.style.display = "block";
+
+    scoreEl.textContent = "Score: 0";
+
+    loadQuestion();
+
+}
+
+displayLeaderboard();
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
